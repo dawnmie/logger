@@ -29,13 +29,19 @@ class Sentry extends Adapter
     protected string $sentryHost;
 
     /**
+     * @var bool (optional, whether to skip SSL verification on HTTP requests. defaults to true)
+     */
+    protected bool $skipSSL = true;
+
+    /**
      * Sentry constructor.
      *
      * @param  string  $projectId
      * @param  string  $key
      * @param  string  $host
+     * @param  bool    $skipSSL
      */
-    public function __construct(string $projectId, string $key, string $host = '')
+    public function __construct(string $projectId, string $key, string $host = '', bool $skipSSL = true)
     {
         if (empty($host)) {
             $host = 'https://sentry.io';
@@ -44,6 +50,7 @@ class Sentry extends Adapter
         $this->sentryHost = $host;
         $this->sentryKey = $key;
         $this->projectId = $projectId;
+        $this->skipSSL = $skipSSL;
     }
 
     /**
@@ -146,6 +153,12 @@ class Sentry extends Adapter
             CURLOPT_HEADEROPT => \CURLHEADER_UNIFIED,
             CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-Sentry-Auth: Sentry sentry_version=7, sentry_key='.$this->sentryKey.', sentry_client=utopia-logger/'.Logger::LIBRARY_VERSION],
         ];
+
+        // SSL verification options
+        if ($this->skipSSL) {
+            $optArray[CURLOPT_SSL_VERIFYPEER] = false;
+            $optArray[CURLOPT_SSL_VERIFYHOST] = 0;
+        }
 
         // apply those options
         \curl_setopt_array($ch, $optArray);
